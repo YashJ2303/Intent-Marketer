@@ -8,19 +8,37 @@ IntentMarketer is a full-stack contextual advertising platform that infers real-
 
 ## Architecture
 
-```mermaid
-flowchart LR
-    P["Publisher Site + sdk.js<br/>(sessionStorage UUID)"] -->|POST /api/track (5s)| API["Express.js API"]
-    P -->|GET /api/ads (15s)| API
-    API --> IE["Intent Engine v2<br/>(Affinity, Velocity, Re-read)"]
-    API --> AR["3-Phase Hybrid Ad Ranker"]
-    AR --> P1["Phase 1: Contextual Filtering"]
-    P1 --> P2["Phase 2: ML Click Scoring"]
-    P2 --> P3["Phase 3: Fatigue, CTR & Exploration"]
-    API --> LLM["Groq SDK<br/>(llama-3.3-70b-versatile)"]
-    API <--> DB[("MongoDB / In-Memory")]
-    ML["Python ML Pipeline<br/>(13 Features -> model.json)"] --> AR
-    DASH["React + Recharts Dashboard<br/>(Admin / Advertiser / Publisher)"] <--> API
+```text
++-----------------------------------+
+|  Publisher Site + sdk.js          |
+|  (Cookieless sessionStorage UUID) |
++-----------------------------------+
+   |                          ^
+   | POST /api/track (5s)     | GET /api/ads (15s)
+   v                          |
++-------------------------------------------------------------------+
+|                        Express.js API                             |
+|                                                                   |
+|  +-----------------------+    +--------------------------------+  |
+|  | Intent Engine v2      |    | 3-Phase Hybrid Ad Ranker       |  |
+|  | - Category affinity   |--->| 1. Contextual & keyword filter |  |
+|  | - Intent velocity     |    | 2. Logistic Regression ML score|  |
+|  | - Re-read & depth     |    | 3. Fatigue, CTR & exploration  |  |
+|  +-----------------------+    +--------------------------------+  |
+|                                  ^                     |          |
+|  +-----------------------+       |                     v          |
+|  | Groq SDK              |       |          +------------------+  |
+|  | llama-3.3-70b         |-------+          | MongoDB /        |  |
+|  +-----------------------+                  | In-Memory Store  |  |
+|                                             +------------------+  |
++-------------------------------------------------------------------+
+   ^                                                     ^
+   | REST API + JWT                                      |
+   v                                                     |
++-----------------------------------+     +-------------------------+
+| React + Recharts Dashboard        |     | Python ML Pipeline      |
+| (Admin / Advertiser / Publisher)  |     | (13 features -> JSON)   |
++-----------------------------------+     +-------------------------+
 ```
 
 ---
